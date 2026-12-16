@@ -1,0 +1,20 @@
+name: Build Dayfolio preview
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayfolio-web
+          path: |
+            index.html
+            metro.jpg

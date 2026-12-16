@@ -1,0 +1,8 @@
+.env*
+*.keystore
+*.jks
+*.p8
+*.pem
+node_modules/
+build/
+.dart_tool/

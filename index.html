@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dayfolio · Preview</title>
+<style>
+*{box-sizing:border-box}body{max-width:1050px;margin:auto;padding:18px;background:#fcf7ef;color:#331c16;font:19px/1.5 Georgia,serif}header,nav{display:flex;align-items:center;gap:12px;border-bottom:1px solid #dccfb9;overflow:auto;padding:10px 0}strong{font-size:clamp(30px,5vw,52px);letter-spacing:-2px;margin-right:auto}button,input,textarea,select{font:inherit;color:inherit;background:none;border:1px solid #ceb991;padding:9px;border-radius:6px;cursor:pointer}button{white-space:nowrap;color:#855914}nav button{border:0}button:hover,.active{background:#875d18;color:white}small{color:#85632e}article{padding:20px 0;border-bottom:1px solid #dacfbf}h1,h2{line-height:1.12;margin:14px 0}h1{font-size:clamp(34px,5vw,60px)}p{white-space:pre-wrap}main{overflow-wrap:anywhere}form,section{max-width:720px;margin:24px auto}input,textarea,select{width:100%;margin-bottom:12px;background:#fffdfa}textarea{height:105px}img{width:100%;aspect-ratio:2.45;object-fit:cover}footer{margin:24px 0;font:14px system-ui;color:#85632e}
+</style>
+<header><strong>Dayfolio</strong><button id="lang">বাংলা</button><button id="cash"></button></header><nav></nav><main></main><footer>Dayfolio Studio · Local preview only · Sample content & simulated coins · No real payments</footer>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),nav=$('nav')
+let bn=false,page=0
+const t=(a,b)=>bn?b:a,price=n=>(n/100).toFixed(2)
+let state=JSON.parse(localStorage.getItem('dayfolio-preview-v1')||'null')||{balance:0,access:{},saved:[],stories:[
+{id:'metro',titles:['Dhaka’s new rhythm on the rails','মেট্রোরেলে ঢাকার নতুন ছন্দ'],intro:['A morning on the elevated line.','উড়ালপথে এক সকাল।'],body:['From the train, the city unfolds in small scenes. A rooftop garden, a schoolyard, a market just opening its shutters.','ট্রেনের জানালায় একে একে ভেসে ওঠে ছাদবাগান, স্কুলের মাঠ আর সবে খুলতে থাকা বাজার।'],cost:0,days:0},
+{id:'market',titles:['Wall Street looks to a new year','নতুন বছরের দিকে তাকিয়ে ওয়াল স্ট্রিট'],intro:['What will investors watch next?','বিনিয়োগকারীদের নজর কোথায়?'],body:['Earnings reports offer one window into how companies are coping with changes in demand.','চাহিদার পরিবর্তন কোম্পানিগুলো কীভাবে সামলাচ্ছে, আয়ের প্রতিবেদনে তার আভাস মেলে।'],cost:50,days:7}]}
+function save(){localStorage.setItem('dayfolio-preview-v1',JSON.stringify(state))}
+function el(tag,text,parent=main){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function btn(label,action,parent){let b=el('button',label,parent);b.onclick=action;return b}
+function openStory(s){
+ main.replaceChildren()
+ btn(t('← Back','← ফিরুন'),()=>render(page))
+ let box=el('section','')
+ el('h1',s.titles[+bn],box);el('small','Dayfolio · Demo',box);el('p',s.intro[+bn],box)
+ if(!s.cost||state.access[s.id]>Date.now())el('p',s.body[+bn],box)
+ else{
+ el('p',s.days?s.days+t(' days',' দিন'):t('Lifetime','আজীবন'),box)
+ btn(t('Unlock','আনলক')+' · '+price(s.cost)+' 🪙',()=>{
+ if(state.balance<s.cost)return render(2)
+ if(!confirm(t('Spend demo coins?','ডেমো কয়েন খরচ করবেন?')))return
+ state.balance-=s.cost;state.access[s.id]=s.days?Date.now()+86400000*s.days:Number.MAX_SAFE_INTEGER;save();render(page);openStory(s)
+ },box)}
+ let has=state.saved.includes(s.id)
+ btn(has?t('Remove bookmark','সরান'):t('Save','সংরক্ষণ'),()=>{state.saved=has?state.saved.filter(id=>id!==s.id):[...state.saved,s.id];save();openStory(s)},box)
+}
+function render(i=0){
+ page=i;main.replaceChildren();nav.replaceChildren()
+ $('#cash').textContent='🪙 '+price(state.balance)
+ ;(bn?['প্রচ্ছদ','সংরক্ষিত','ওয়ালেট','সম্পাদক']:['For you','Saved','Wallet','Editor']).forEach((v,j)=>btn(v,()=>render(j),nav).className=i===j?'active':'')
+ if(i===2){
+ el('h1',t('Demo wallet','ডেমো ওয়ালেট'));el('p',t('No payment · $1 per coin','কোনো টাকা কাটবে না · প্রতি কয়েন $১'))
+ for(let n of [10,20,30,40,50,0])btn(n?n+' 🪙':t('Custom','অন্যান্য'),()=>{let v=n||Number(prompt(t('Coins (1–500)','কয়েন (1–500)')));if(Number.isInteger(v)&&v>0&&v<=500){state.balance+=100*v;save();render(2)}})
+ return}
+ if(i===3){
+ let f=el('form','');el('h2','New article · স্থানীয় ডেমো',f)
+ for(let key of ['titles','intro','body'])for(let j of [0,1]){
+ let l=el('label',key+' · '+(j?'বাংলা':'English'),f),a=el(key==='titles'?'input':'textarea','',l);a.name=key+j;a.required=true}
+ for(let [key,label,max] of [['cost','Coins (0 = free)',500],['days','Access days (0 = lifetime)',3650]]){
+ let a=el('input','',el('label',label,f));Object.assign(a,{name:key,type:'number',required:true,min:0,max,step:key==='cost'?0.01:1,value:0})}
+ el('button','Publish locally',f).className='active'
+ f.onsubmit=e=>{e.preventDefault();let data=new FormData(f),s={id:crypto.randomUUID(),cost:Math.round(100*Number(data.get('cost'))),days:Number(data.get('days'))};for(let k of ['titles','intro','body'])s[k]=[0,1].map(j=>data.get(k+j));state.stories.unshift(s);save();render()}
+ return}
+ let list=state.stories.filter(s=>!i||state.saved.includes(s.id))
+ if(!list.length)el('p',t('No bookmarks yet','কোনো খবর সংরক্ষিত নেই'))
+ list.forEach((s,j)=>{let a=el('article','');if(s.id==='metro'){let img=el('img','',a);img.src='metro.jpg';img.alt='Dhaka · illustration'}
+ el('small',s.cost?(state.access[s.id]>Date.now()?t('Unlocked','আনলক করা'):price(s.cost)+' 🪙'):t('FREE','বিনামূল্যে'),a);el(j?'h2':'h1',s.titles[+bn],a);el('p',s.intro[+bn],a);btn(t('Read →','পড়ুন →'),()=>openStory(s),a)})
+}
+$('#lang').onclick=()=>{bn=!bn;document.documentElement.lang=bn?'bn':'en';$('#lang').textContent=bn?'EN':'বাংলা';render(page)}
+$('#cash').onclick=()=>render(2);render()
+</script></html>
